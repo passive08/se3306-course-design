@@ -1,0 +1,35 @@
+# 星屿后端服务 · systemd 单元
+# 使用方式：
+#   sudo cp deploy/aster-api.service /etc/systemd/system/aster-api.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now aster-api
+# 敏感配置（ASTER_SECRET 等）放在 /etc/aster/aster.env，权限 600，不进入 Git 仓库。
+
+[Unit]
+Description=Aster Isle API - Hono + node:sqlite
+Documentation=https://github.com/passive08
+After=network.target
+
+[Service]
+Type=simple
+User=aster
+Group=aster
+WorkingDirectory=/opt/aster
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8787
+Environment=ASTER_DB=/var/lib/aster/aster.db
+EnvironmentFile=-/etc/aster/aster.env
+ExecStart=/usr/bin/node /opt/aster/server.mjs
+Restart=always
+RestartSec=3
+TimeoutStopSec=10
+
+# 基础加固：只允许写数据库目录
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/aster
+
+[Install]
+WantedBy=multi-user.target

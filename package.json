@@ -1,0 +1,23 @@
+{
+  "name": "aster-isle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "星屿 Aster Isle —— 把记忆写成星空（Vue 3 宿主 + React 星图微组件 + Node/SQLite 后端）",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w @aster/server",
+    "dev:host": "npm run dev -w @aster/host",
+    "dev:remote": "npm run dev -w @aster/remote",
+    "build": "npm run build -w @aster/remote && npm run build -w @aster/host && npm run build -w @aster/server",
+    "test": "npm run test -w @aster/server && npm run test -w @aster/remote && npm run test -w @aster/host",
+    "coverage": "npm run coverage -w @aster/server && npm run coverage -w @aster/remote && npm run coverage -w @aster/host",
+    "typecheck": "npm run typecheck -w @aster/remote && npm run typecheck -w @aster/host && npm run typecheck -w @aster/server"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
