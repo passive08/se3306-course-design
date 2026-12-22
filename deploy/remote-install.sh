@@ -51,7 +51,27 @@ else
 fi
 
 echo '[4/6] 安装并配置 Nginx'
-if ! command -v nginx >/dev/null 2>&1; then
+NGINX_BIN="$(command -v nginx || true)"
+NGINX_IS_BT=0
+if [ -d /www/server/panel/vhost/nginx ] && [ -x /www/server/nginx/sbin/nginx ]; then
+  # 已安装宝塔面板（BT）的 Nginx：站点配置放在面板 vhost 目录，使用面板自带的 nginx 二进制
+  NGINX_IS_BT=1
+  NGINX_BIN=/www/server/nginx/sbin/nginx
+  install -m 644 "$RELEASE_DIR/deploy/nginx-aster.conf" /www/server/panel/vhost/nginx/aster.conf
+elif [ -d /etc/nginx ]; then
+  if [ -z "$NGINX_BIN" ]; then
+    if command -v apt-get >/dev/null 2>&1; then
+      DEBIAN_FRONTEND=noninteractive apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf install -y nginx
+    else
+      yum install -y nginx
+    fi
+  fi
+  install -m 644 "$RELEASE_DIR/deploy/nginx-aster.conf" /etc/nginx/conf.d/aster.conf
+  # Debian/Ubuntu 默认站点同样监听 80 default_server，会与 aster.conf 冲突
+  rm -f /etc/nginx/sites-enabled/default
+else
   if command -v apt-get >/dev/null 2>&1; then
     DEBIAN_FRONTEND=noninteractive apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y nginx
   elif command -v dnf >/dev/null 2>&1; then
@@ -59,23 +79,23 @@ if ! command -v nginx >/dev/null 2>&1; then
   else
     yum install -y nginx
   fi
+  NGINX_BIN="$(command -v nginx)"
+  install -m 644 "$RELEASE_DIR/deploy/nginx-aster.conf" /etc/nginx/conf.d/aster.conf
+  rm -f /etc/nginx/sites-enabled/default
 fi
-if [ -d /etc/nginx/conf.d ]; then
-  install -m 644 "$RELEASE_DIR/nginx-aster.conf" /etc/nginx/conf.d/aster.conf
-else
-  install -m 644 "$RELEASE_DIR/nginx-aster.conf" /etc/nginx/nginx.conf
-fi
-# Debian/Ubuntu 默认站点同样监听 80 default_server，会与 aster.conf 冲突
-[ -L /etc/nginx/sites-enabled/default ] && rm -f /etc/nginx/sites-enabled/default
-[ -f /etc/nginx/sites-enabled/default ] && rm -f /etc/nginx/sites-enabled/default
 
 echo '[5/6] 启动服务'
 systemctl daemon-reload
 systemctl enable aster-api >/dev/null 2>&1 || true
 systemctl restart aster-api
-systemctl enable nginx >/dev/null 2>&1 || true
-nginx -t
-systemctl restart nginx
+if [ "$NGINX_IS_BT" = 1 ]; then
+  "$NGINX_BIN" -t
+  "$NGINX_BIN" -s reload
+else
+  systemctl enable nginx >/dev/null 2>&1 || true
+  nginx -t
+  systemctl restart nginx
+fi
 
 echo '[6/6] 健康检查'
 sleep 1

@@ -3,6 +3,7 @@
 > SE3306《Web 前端框架技术》课程设计 · 单人项目
 > 24 软件 1 班 · 2024034743020 · 周依洋
 > 公开仓库：https://github.com/passive08/se3306-course-design
+> 线上地址：http://150.230.11.247/
 
 「星屿」不是一个日记本，而是一片属于你的私人星图。你把某一天写下来，它就会成为一颗星：**情绪决定它的色温与亮度，时间决定它在旋臂上的位置**。你可以拖拽旋转、滚轮缩放、点击星点阅读记忆；系统会把你的记忆统计翻译成一份「今月星象报告」；任意一颗星都能生成公开分享链接，让朋友只读地看一眼你的星空。
 
@@ -129,21 +130,28 @@ VITE_REMOTE_ENTRY=/mfe/remoteEntry.js npm run build
 | `deploy/nginx-aster.conf` | 80 端口站点：`/` 托管宿主、`/mfe/` 远程组件、`/api/` 反代 8787、SPA fallback、静态资源长缓存 |
 | `deploy/aster-api.service` | systemd 单元：`/opt/aster/server.mjs`，环境变量 `HOST/PORT/ASTER_DB/ASTER_SECRET`，异常自动重启 |
 
-部署步骤（在本地构建后）：
+部署步骤（在本地构建后，产物按脚本约定的目录组织）：
 
 ```bash
-# 1. 打包产物与部署脚本
-tar -czf aster-release.tar.gz apps/host/dist apps/remote/dist apps/server/dist/server.mjs deploy
+# 1. 组织发布包（host/ remote/ server/ deploy/）
+mkdir -p /tmp/aster-rel/server
+cp -r apps/host/dist /tmp/aster-rel/host
+cp -r apps/remote/dist /tmp/aster-rel/remote
+cp apps/server/dist/server.mjs /tmp/aster-rel/server/
+cp -r deploy /tmp/aster-rel/deploy
+tar -czf aster-release.tar.gz -C /tmp/aster-rel .
 
 # 2. 上传并解压到服务器
-scp -i <私钥> aster-release.tar.gz <用户>@150.230.11.247:/tmp/aster-release.tar.gz
-ssh -i <私钥> <用户>@150.230.11.247 "mkdir -p /tmp/aster-release && tar -xzf /tmp/aster-release.tar.gz -C /tmp/aster-release"
+scp -i <私钥> aster-release.tar.gz ubuntu@150.230.11.247:/tmp/aster-release.tar.gz
+ssh -i <私钥> ubuntu@150.230.11.247 "rm -rf /tmp/aster-release && mkdir -p /tmp/aster-release && tar -xzf /tmp/aster-release.tar.gz -C /tmp/aster-release"
 
-# 3. 一键安装（需要 root 或 sudo）
-ssh -i <私钥> <用户>@150.230.11.247 "sudo bash /tmp/aster-release/deploy/remote-install.sh /tmp/aster-release"
+# 3. 一键安装（需要 root 或 sudo；首次需 Node ≥ 22）
+ssh -i <私钥> ubuntu@150.230.11.247 "sudo bash /tmp/aster-release/deploy/remote-install.sh /tmp/aster-release"
 ```
 
-> **当前部署状态（如实说明）**：应用已完成生产构建并在本地按生产拓扑（Nginx 同源 + `/mfe/` + `/api/` 反代）完整验证通过；目标服务器 `150.230.11.247` 的 SSH 端口可达，但使用所提供的私钥登录时 `root/ubuntu/opc/admin/ec2-user/centos` 均返回 `Permission denied (publickey)`，说明该公钥尚未加入服务器的 `~/.ssh/authorized_keys`（或用户名不同）。因此线上地址暂未生效，需要服务器侧补充公钥或提供正确的登录用户名后，执行上面的三条命令即可完成部署。
+> **已上线**：<http://150.230.11.247/>
+> 服务器环境：Oracle Cloud 甲骨文云 · Ubuntu 24.04 · Node.js 22.24.0 · Nginx（宝塔面板内置 `/www/server/nginx/sbin/nginx`，站点配置位于 `/www/server/panel/vhost/nginx/aster.conf`）· systemd 托管 `aster-api` · UFW 已放行 80/443。
+> `remote-install.sh` 会自动识别标准 Nginx 与宝塔 Nginx 两种环境；部署完成后已在公网完成接口、远程入口与无头 Chrome 全流程验证。
 
 ---
 
@@ -156,7 +164,7 @@ ssh -i <私钥> <用户>@150.230.11.247 "sudo bash /tmp/aster-release/deploy/rem
 | 全项目 TypeScript | 三个 workspace + 共享包全部 TS，`npm run typecheck` 通过 |
 | 组件为单位测试率 ≥ 50% | 115 个用例，三模块语句覆盖率 98.57% / 65.30% / 92.00%，门禁 60/50/60/60 |
 | 带数据库 | SQLite（`node:sqlite`），WAL、外键、`CHECK` 约束、复合索引 |
-| 部署运行 | 生产构建 + Nginx + systemd + 一键脚本已就绪；服务器 SSH 鉴权待补充（见上节） |
+| 部署运行 | 已部署上线：<http://150.230.11.247/>（Ubuntu 24.04 + Node 22 + Nginx + systemd，公网验证通过） |
 | 设计文档 ≥ 15 页 | [`docs/课程设计报告.md`](docs/课程设计报告.md) |
 | 公开 Git 仓库 | 仓库根目录即本项目，含源码、文档与部署脚本 |
 | 2 分钟演示视频 | 由作者本人录制，随提交一并提供 |
